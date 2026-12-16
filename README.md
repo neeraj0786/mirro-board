@@ -21,7 +21,7 @@ How a conflict resolves: each object is a Y.Map, so two people changing differen
 - 2,000 objects created in one bulk call in 68 ms; the board opens with viewport culling (see docs/perf.md).
 
 ## Test hooks (EVAL_MODE=true)
-`POST /api/eval/session` returns a board and tokens for an owner, editor, commenter and viewer. Objects: `GET/POST /api/boards/{id}/objects`, `PATCH/DELETE /api/boards/{id}/objects/{objectId}` with `Authorization: Bearer <token>`.
+`POST /api/eval/session` returns a board and tokens for an owner, editor, commenter and viewer; open `/board/{id}?token=<token>` to use the board in a browser as that user. Objects: `GET/POST /api/boards/{id}/objects`, `PATCH/DELETE /api/boards/{id}/objects/{objectId}` with `Authorization: Bearer <token>`.
 
 ## Run
 ```

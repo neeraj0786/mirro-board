@@ -8,6 +8,7 @@ const COLORS = ['#fde68a', '#bbf7d0', '#bfdbfe', '#fbcfe8', '#ddd6fe', '#fed7aa'
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 // ---------- auth and board list ----------
 async function boot() {
+  const qt = new URLSearchParams(location.search).get('token'); if (qt) { localStorage.setItem('tok', qt); history.replaceState(null, '', location.pathname); }
   const m = location.pathname.match(/^\/(board|join)\/([\w-]+)/);
   if (!localStorage.getItem('tok')) return authView();
   try { await api('/me'); } catch { localStorage.removeItem('tok'); return authView(); }
