@@ -57,7 +57,8 @@ async function board(id) {
   const get = (oid) => { const o = objs.get(oid); return o ? o.toJSON() : null; };
   const center = (o) => ({ x: o.x + (o.w || 0) / 2, y: o.y + (o.h || 0) / 2 });
   function draw(oid, o) {
-    let g = els.get(oid); if (!g) { g = mk('g', { 'data-id': oid }); els.set(oid, g); $('#objs').appendChild(g); }
+    let g = els.get(oid); if (!g) { g = mk('g', { 'data-id': oid, role: 'img' }); els.set(oid, g); $('#objs').appendChild(g); }
+    g.setAttribute('aria-label', `${o.type}${o.text ? ': ' + String(o.text).slice(0, 80) : ''}`);
     const key = JSON.stringify(o) + (o.type === 'connector' ? JSON.stringify([get(o.from), get(o.to)]) : ''); if (g._k === key) return; g._k = key; g.innerHTML = '';
     if (o.type === 'connector') { const a = get(o.from), b = get(o.to); if (!a || !b) return; const p = center(a), q = center(b);
       g.appendChild(mk('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: '#475569', 'stroke-width': 2, 'marker-end': 'url(#ar)' }));
@@ -136,7 +137,7 @@ async function board(id) {
   const PANELS = {
     async comments() { const { comments } = await api(`/boards/${id}/comments`); const target = selected.size === 1 ? [...selected][0] : null; const list = comments.filter((c) => !target || c.object === target);
       panel.innerHTML = `<h2>Comments ${target ? 'on this object' : 'on the board'}</h2>${list.map((c) => `<div class="cm ${c.resolved ? 'res' : ''}"><b>${esc(c.author_name)}</b> <span class="muted">${new Date(c.at).toLocaleString()}</span><p>${esc(c.body)}</p>${canComment && !c.resolved ? `<button data-res="${c.id}" class="ghost">Resolve</button> <button data-rep="${c.id}" class="ghost">Reply</button>` : ''}</div>`).join('') || '<p class="muted">No comments yet.</p>'}
-      ${canComment ? `<form id="cf"><textarea name="body" placeholder="Comment. Use @name to mention someone." required></textarea><input type="hidden" name="parent"><button>Post</button></form>` : ''}`;
+      ${canComment ? `<form id="cf"><textarea name="body" aria-label="Comment" placeholder="Comment. Use @name to mention someone." required></textarea><input type="hidden" name="parent"><button>Post</button></form>` : ''}`;
       panel.querySelectorAll('[data-res]').forEach((b) => (b.onclick = async () => { await api(`/boards/${id}/comments/${b.dataset.res}/resolve`, { method: 'POST' }); PANELS.comments(); }));
       panel.querySelectorAll('[data-rep]').forEach((b) => (b.onclick = () => { $('#cf').parent.value = b.dataset.rep; $('#cf').body.focus(); }));
       $('#cf') && ($('#cf').onsubmit = async (e) => { e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target)); await api(`/boards/${id}/comments`, { method: 'POST', body: { ...fd, object: target, parent: fd.parent || null } }); PANELS.comments(); }); },
@@ -145,7 +146,7 @@ async function board(id) {
       $('#vf') && ($('#vf').onsubmit = async (e) => { e.preventDefault(); await api(`/boards/${id}/versions`, { method: 'POST', body: Object.fromEntries(new FormData(e.target)) }); PANELS.history(); });
       panel.querySelectorAll('[data-v]').forEach((b) => (b.onclick = async () => { await api(`/boards/${id}/versions/${b.dataset.v}/restore`, { method: 'POST' }); PANELS.history(); })); },
     async ai() { const { jobs } = await api(`/boards/${id}/ai`);
-      panel.innerHTML = `<h2>AI facilitator</h2><p><button id="ac">Cluster selected notes (${selected.size})</button></p><form id="ad"><textarea name="prompt" placeholder="Describe a diagram, e.g. the architecture of a URL shortener" required></textarea><button>Draw diagram</button></form><p><button id="as">Summarise the board</button></p>
+      panel.innerHTML = `<h2>AI facilitator</h2><p><button id="ac">Cluster selected notes (${selected.size})</button></p><form id="ad"><textarea name="prompt" aria-label="Diagram description" placeholder="Describe a diagram, e.g. the architecture of a URL shortener" required></textarea><button>Draw diagram</button></form><p><button id="as">Summarise the board</button></p>
       <h3>Recent</h3><ul>${jobs.map((j) => `<li><b>${j.kind}</b> ${j.status}: ${esc(typeof j.progress === 'string' ? j.progress : '')} ${j.status === 'done' ? `<button data-u="${j.id}" class="ghost">Undo</button>` : ''}</li>`).join('')}</ul><p class="muted">AI changes appear for everyone and can be undone by anyone with edit access.</p>`;
       const go = async (kind, body) => { await api(`/boards/${id}/ai/${kind}`, { method: 'POST', body }); PANELS.ai(); poll(); };
       $('#ac').onclick = () => go('cluster', { ids: [...selected] }); $('#as').onclick = () => go('summary', {});
