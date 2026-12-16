@@ -1,0 +1,16 @@
+const { DatabaseSync } = require('node:sqlite');
+const path = require('node:path');
+const db = new DatabaseSync(path.join(process.env.DATA_DIR || '.', 'mirro.db'));
+db.exec(`PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;
+CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT UNIQUE, name TEXT, pass TEXT, created_at INTEGER);
+CREATE TABLE IF NOT EXISTS workspaces (id TEXT PRIMARY KEY, name TEXT, owner TEXT, created_at INTEGER);
+CREATE TABLE IF NOT EXISTS boards (id TEXT PRIMARY KEY, workspace TEXT, title TEXT, created_by TEXT, created_at INTEGER);
+CREATE TABLE IF NOT EXISTS members (board TEXT, user TEXT, role TEXT, PRIMARY KEY (board, user));
+CREATE TABLE IF NOT EXISTS share_links (token TEXT PRIMARY KEY, board TEXT, role TEXT, created_by TEXT, created_at INTEGER);
+CREATE TABLE IF NOT EXISTS updates (id INTEGER PRIMARY KEY AUTOINCREMENT, board TEXT, data BLOB, at INTEGER);
+CREATE INDEX IF NOT EXISTS updates_board ON updates (board, id);
+CREATE TABLE IF NOT EXISTS snapshots (id INTEGER PRIMARY KEY AUTOINCREMENT, board TEXT, kind TEXT, label TEXT, data BLOB, objects INTEGER, created_by TEXT, at INTEGER);
+CREATE TABLE IF NOT EXISTS comments (id TEXT PRIMARY KEY, board TEXT, object TEXT, parent TEXT, author TEXT, body TEXT, resolved INTEGER DEFAULT 0, at INTEGER);
+CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT, board TEXT, kind TEXT, body TEXT, read INTEGER DEFAULT 0, at INTEGER);
+CREATE TABLE IF NOT EXISTS ai_jobs (id TEXT PRIMARY KEY, board TEXT, kind TEXT, input TEXT, status TEXT, progress TEXT, result TEXT, undo TEXT, by_user TEXT, at INTEGER);`);
+module.exports = db;
